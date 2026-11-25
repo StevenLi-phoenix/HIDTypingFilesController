@@ -144,17 +144,39 @@ def verify_chars(content: str, key_map: dict) -> list:
     return unsupported
 
 
+def resume_offset(content: str, seq: int) -> int:
+    """Index of the payload line numbered `seq` (its 4-digit prefix), i.e. what a stopped run already typed."""
+    if seq < 1:
+        raise ValueError(f"--from-seq must be >= 1, got {seq}")
+    key = f"{seq:04d}"
+    pos = 0
+    for line in content.splitlines(keepends=True):
+        if line[:4] == key:
+            return pos
+        pos += len(line)
+    raise ValueError(f"--from-seq {key}: no payload line starts with that number")
+
+
 def type_string(
     filename: str,
     key_press_sleep: float = DEFAULT_KEY_PRESS_SLEEP,
     key_release_sleep: float = DEFAULT_KEY_RELEASE_SLEEP,
     batch: bool = False,
     force: bool = False,
+    from_seq: int | None = None,
 ) -> None:
     if not os.path.exists(filename):
         raise FileNotFoundError(f"File not found: {filename}")
     with open(filename, "r") as file:
         content = file.read()
+
+    if from_seq is not None:  # a run that stopped halfway: keep typing where the buffer ended
+        cut = resume_offset(content, from_seq)
+        logger.info(
+            "resume at seq %04d: dropping %s chars already typed (%d lines)",
+            from_seq, f"{cut:,}", content.count("\n", 0, cut),
+        )
+        content = content[cut:]
 
     # Verify all characters before typing
     key_map = build_map()
@@ -211,6 +233,13 @@ if __name__ == "__main__":
         action="store_true",
         help="Skip unsupported characters instead of aborting",
     )
+    parser.add_argument(
+        "--from-seq",
+        type=int,
+        metavar="SEQ",
+        help="start at the payload line numbered SEQ (0001..9999), skipping the header and every earlier line;\n"
+        "for continuing a run that stopped halfway",
+    )  # fmt: skip
     args = parser.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
@@ -220,4 +249,5 @@ if __name__ == "__main__":
         args.key_release_sleep,
         args.batch,
         args.force,
+        args.from_seq,
     )

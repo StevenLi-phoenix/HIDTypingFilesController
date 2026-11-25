@@ -4,6 +4,14 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+### Added
+- `transfer.sh`: one-shot delivery wrapper — types a payload detached (`setsid`), sends Ctrl+S on the target to save the
+  document when typing finishes, then powers the Pi off; on failure it saves nothing and stays up for `--from-seq` resume.
+  Files: transfer.sh
+- `main.py --from-seq SEQ` (`./type.sh payload.txt --from-seq 0034`): start typing an interrupted payload at data line `SEQ`,
+  skipping the header and every earlier line, so a stopped run continues in the same buffer instead of being retyped or
+  re-packed. The reports sent are byte-identical to typing that tail as its own file (`tests/test_type_resume.py`).
+
 ### Changed
 - Payload lines carry 256 base64 characters (was 100): fewer lines and checksums to type; the 9999-line limit now covers
   ~2.5M characters. `Unpack` is unchanged and still reads older payloads.
