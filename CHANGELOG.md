@@ -5,6 +5,11 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 ## [Unreleased]
 
 ### Added
+- `Patch.java` + `hid_patch.py`: repair a typed payload whose lines were damaged, without retyping the
+  whole run. `java Patch main.txt` diagnoses and prints a `NEED:` seq list; `hid_patch.py` cuts those
+  lines from a good copy into a small patch file (~61 c/s typing); `java Patch main.txt --apply patch.1.txt`
+  overlays them, proves the header's sha256, and writes `<main>-fixed.txt` for the normal `Unpack`.
+  Files: Patch.java, Patch.txt, hid_patch.py, tests/test_patch.py
 - `transfer.sh`: one-shot delivery wrapper — types a payload detached (`setsid`), sends Ctrl+S on the target to save the
   document when typing finishes, then powers the Pi off; on failure it saves nothing and stays up for `--from-seq` resume.
   Files: transfer.sh

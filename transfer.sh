@@ -1,11 +1,14 @@
 #!/bin/bash
-# transfer.sh PAYLOAD -- type $HOME/PAYLOAD via HID, then Ctrl+S (save on dev),
+# transfer.sh PAYLOAD [--keep] -- type $HOME/PAYLOAD via HID, then Ctrl+S (save on dev),
 # then power off the Pi. Run detached, it must survive the SSH link dropping:
-#   setsid nohup bash ~/transfer.sh p2-rwa-full.txt >/dev/null 2>&1 &
+#   setsid nohup bash ~/transfer.sh p2-p3-full.txt >/dev/null 2>&1 &
+# --keep: skip the poweroff (e.g. when more patch files will be typed afterwards).
 # If typing fails or is killed, NOTHING is saved and the Pi stays up for resume.
 # Abort mid-run:  sudo kill $(cat ~/transfer-<name>.pid)   (trap releases keys)
 set -u
 PAY="$1"
+KEEP=0
+[ "${2:-}" = "--keep" ] && KEEP=1
 BASE="${PAY%.txt}"
 LOG="$HOME/transfer-$BASE.log"
 PIDF="$HOME/transfer-$BASE.pid"
@@ -38,7 +41,11 @@ release
 sleep 2
 echo "=== Ctrl+S sent $(date -Is) ===" >> "$LOG"
 
-# step 3: power off
+# step 3: power off (unless --keep)
+if [ "$KEEP" = "1" ]; then
+  echo "=== done, keeping pi up (--keep) $(date -Is) ===" >> "$LOG"
+  exit 0
+fi
 sleep 3
 sync
 echo "=== powering off $(date -Is) ===" >> "$LOG"
